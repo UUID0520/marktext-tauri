@@ -92,14 +92,6 @@
     },
     "help": {
       "help": "帮助",
-      "markdownReference": "Markdown 参考",
-      "changelog": "更新日志",
-      "askQuestion": "提问",
-      "reportBug": "报告错误",
-      "viewSource": "查看源码",
-      "followUs": "关注我们",
-      "support": "支持 MyMark",
-      "license": "许可证",
       "about": "关于"
     },
     "marktext": {
@@ -711,7 +703,6 @@
       "debugOptions": "调试选项",
       "dumpKeyboardInfo": "转储键盘信息",
       "failedToSave": "保存快捷键失败",
-      "online": "快捷键文档",
       "saveError": "保存快捷键时出错",
       "shortcutInUse": "快捷键正在使用",
       "shortcutInUseMessage": "{accelerator} 已被“{commands}”使用。",
@@ -758,8 +749,8 @@
     }
   },
   "about": {
-    "copyright": "Copyright © Luo Ran 2017-{year}",
-    "copyrightContributors": "版权贡献者"
+    "copyright": "Copyright © {year} MyMark",
+    "copyrightContributors": "基于 Tauri 与 Vue 3 构建"
   },
   "commands": {
     "mt": {
@@ -896,10 +887,6 @@
       "switchToEighth": "切换到第八个",
       "switchToNinth": "切换到第九个",
       "switchToTenth": "切换到第十个"
-    },
-    "docs": {
-      "userGuide": "用户指南",
-      "markdownSyntax": "Markdown 语法"
     },
     "spellchecker": {
       "switchLanguage": "切换拼写检查语言"

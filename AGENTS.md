@@ -4,11 +4,10 @@ This file provides guidance to AI agents when working with code in this reposito
 
 ## Project Overview
 
-MarkText is a WYSIWYG markdown editor built on Tauri 2 + Vue 3. It supports CommonMark, GitHub Flavored Markdown, math (KaTeX), Mermaid diagrams, PlantUML, and multiple editing modes (focus, typewriter, source-code).
+MyMark is a WYSIWYG markdown editor built on Tauri 2 + Vue 3. It supports CommonMark, GitHub Flavored Markdown, math (KaTeX), Mermaid diagrams, PlantUML, and multiple editing modes (focus, typewriter, source-code).
 
 - **Version**: see `package.json`
 - **License**: MIT
-- **Repository**: <https://github.com/marktext/marktext>
 
 ## Tech Stack
 
@@ -88,9 +87,7 @@ root holds only shared tooling and CI-facing scripts.
         shared/             Cross-layer types (`shared/types/`) and the
                             IPC contract (`shared/types/ipc.ts`).
         types/              Ambient .d.ts declarations.
-    muya/                   TypeScript rewrite of muya
-                            (name: "@muyajs/core"; upstream:
-                            https://github.com/marktext/muya). Built on
+    muya/                   TypeScript editor engine (`@muyajs/core`). Built on
                             ot-json1 + ot-text-unicode + snabbdom + marked
                             + rxjs. Self-contained: own eslint config
                             (antfu), own stylelint, own madge, own vitest
@@ -105,12 +102,6 @@ root holds only shared tooling and CI-facing scripts.
                             only via muya-e2e.yml; Firefox + WebKit are
                             available locally with exclusions documented
                             in e2e/README.md and playwright.config.ts.
-    website/                marktext-website (Next.js 15 + React 19).
-                            Own lint/typecheck scripts and website-deploy CI;
-                            OpenNext + Cloudflare Workers hosting.
-      content/docs/         User and developer Markdown documentation.
-      public/docs/          Documentation images and theme screenshots.
-      src/ / scripts/ / next.config.mjs / wrangler.toml / tsconfig.json
 ```
 
 The root has no `src/`, `test/`, `static/`, or `build/` of its own anymore — they all live in `packages/desktop/`.
@@ -118,8 +109,7 @@ The root has no `src/`, `test/`, `static/`, or `build/` of its own anymore — t
 ## Development Workflow
 
 All commands run from the repo root. The root `package.json` proxies every
-desktop-specific script to `packages/desktop` via `pnpm --filter marktext`,
-so the names and behavior are unchanged from the pre-monorepo layout.
+desktop-specific script to `packages/desktop` via `pnpm --filter mymark`.
 
 ```bash
 # Install dependencies (runs scripts/postinstall.ts automatically — validates
@@ -145,10 +135,6 @@ pnpm run format
 
 # Validate locale key parity and references (`en.json` and `zh-CN.json`)
 pnpm run minify-locales
-
-# Website (validated and deployed by website-deploy.yml)
-pnpm --filter marktext-website dev      # Next.js dev server
-pnpm --filter marktext-website build    # Next.js build → packages/website/.next/
 ```
 
 If you need to invoke a script directly inside a package, use
@@ -194,8 +180,7 @@ pnpm -C packages/desktop exec playwright test -g 'partial test name'
 
 Root test commands cover desktop only. Muya checks use
 `pnpm --filter @muyajs/core test` and `pnpm --filter @muyajs/core test:spec`;
-its browser suite uses `pnpm --filter muya-e2e e2e:chromium`. Website checks use
-`pnpm --filter marktext-website lint` and `pnpm --filter marktext-website type-check`.
+its browser suite uses `pnpm --filter muya-e2e e2e:chromium`.
 
 ## Code Style
 
@@ -204,10 +189,10 @@ Enforced by ESLint + Prettier. Run `pnpm run lint` and `pnpm run typecheck` befo
 - 2-space indentation
 - No semicolons
 - Single quotes
-- TypeScript with `strict: true`; see `packages/website/content/docs/dev/TYPESCRIPT.md`
+- TypeScript with `strict: true`
 - Cross-layer types live in `packages/desktop/src/shared/types/`; ambient declarations in `packages/desktop/src/types/`
 - IPC channels are typed via the contract in `packages/desktop/src/shared/types/ipc.ts`
-- The renderer has no Node.js runtime — all native OS/filesystem operations go through Tauri commands/events via the bridge in `packages/desktop/src/renderer/src/tauriBridge/` (typed in `packages/desktop/src/types/global.d.ts`)
+- The renderer has no Node.js runtime — all native OS/filesystem operations go through Tauri commands/events via `packages/desktop/src/renderer/src/platform/`
 
 ### Conditions and operation handlers
 
@@ -231,12 +216,12 @@ the renderer (and tests) consume as `@muyajs/core`.
 Tauri Rust backend  (packages/desktop/src-tauri/)
   ├── Native filesystem I/O, dialogs, menus, window management, watchers
   ├── Preferences, session persistence, embedded locales (en, zh-CN), ripgrep search
-  ├── Custom asset & sync protocols configured via tauri.conf.json
+  ├── Custom `mtasset://` protocol configured via tauri.conf.json
   └── Exposes typed commands and events to webview windows
 
 renderer  (packages/desktop/src/renderer/)
   ├── Vue 3 + Pinia — all UI state and editor interaction
-  ├── src/renderer/src/tauriBridge/ adapts Tauri invoke/events to app IPC channels
+  ├── src/renderer/src/platform/ adapts Tauri invoke/events/window APIs natively
   ├── Hosts both Muya (WYSIWYG) and CodeMirror (source-code mode)
   └── Built as ES Modules by Vite 8 into packages/desktop/out/renderer/
 
@@ -248,21 +233,7 @@ Muya  (packages/muya/)              ← workspace package @muyajs/core
 
 ## IPC Conventions
 
-Most IPC channels between the Rust backend and renderer use the `mt::` prefix (e.g. `mt::open-new-tab`, `mt::file-saved`). Some internal channels do not follow this convention (e.g. `language-changed`).
-
-See `packages/website/content/docs/dev/IPC.md` for conventions and examples.
-
-## Further Reading
-
-`packages/website/content/docs/dev/` contains the deeper developer documentation referenced by this guide. Same files are published as the developer docs section on <https://marktext.me/docs/dev/overview>:
-
-- `ARCHITECTURE.md` — process/module layering beyond the summary above
-- `BUILD.md` — full platform build prerequisites
-- `DEBUGGING.md` — debugging workflows
-- `INTERFACE.md` — Muya and renderer public interfaces
-- `IPC.md` — full IPC channel catalog and `mt::` conventions
-- `LINUX_DEV.md` — Linux-specific dev environment setup
-- `RELEASE.md` / `RELEASE_HOTFIX.md` — release process
+Most IPC channels between the Rust backend and renderer use the `mt::` prefix (e.g. `mt::open-new-tab`, `mt::file-saved`). Some internal channels do not follow this convention (e.g. `language-changed`). See `packages/desktop/src/shared/types/ipc.ts` for the full typed IPC contract.
 
 ## Important Build Notes
 

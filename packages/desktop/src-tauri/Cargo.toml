@@ -2,9 +2,8 @@
 name = "mymark"
 version = "0.25.0-dev"
 description = "MyMark - A simple and elegant markdown editor built with Tauri"
-authors = ["Jocs <ransixi@gmail.com>", "MarkText Contributors"]
+authors = ["MyMark"]
 license = "MIT"
-repository = "https://github.com/marktext/marktext"
 edition = "2021"
 
 [lib]

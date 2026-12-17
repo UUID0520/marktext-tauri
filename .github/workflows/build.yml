@@ -94,7 +94,7 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-artifact@v7
         with:
-          name: marktext-${{ matrix.name }}
+          name: mymark-${{ matrix.name }}
           retention-days: 30
           path: |
             packages/desktop/src-tauri/target/**/release/bundle/nsis/*.exe

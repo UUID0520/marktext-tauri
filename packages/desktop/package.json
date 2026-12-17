@@ -3,33 +3,6 @@
   "version": "0.25.0-dev",
   "description": "MyMark",
   "type": "module",
-  "author": {
-    "name": "Jocs",
-    "email": "ransixi@gmail.com",
-    "url": "https://github.com/Jocs"
-  },
-  "maintainer": [
-    {
-      "name": "Jocs",
-      "email": "ransixi@gmail.com",
-      "url": "https://github.com/Jocs"
-    },
-    {
-      "name": "Felix Häusler",
-      "email": "hfelix@protonmail.ch",
-      "url": "https://github.com/fxha"
-    },
-    {
-      "name": "Tkaixiang",
-      "email": "tkaixiang@gmail.com",
-      "url": "https://github.com/Tkaixiang"
-    }
-  ],
-  "homepage": "https://github.com/marktext/marktext",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/marktext/marktext.git"
-  },
   "scripts": {
     "minify-locales": "tsx ../../scripts/minify-locales.ts",
     "dev:frontend": "vite --port 5173 --strictPort",

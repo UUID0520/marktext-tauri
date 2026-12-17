@@ -1,12 +1,12 @@
 name: Bug Report
-description: Create a bug report to help us improve MarkText
+description: Create a bug report to help improve MyMark
 title: '[Bug] '
 labels: ['bug', 'triage']
 body:
   - type: markdown
     attributes:
       value: |
-        **Before reporting:** Search [existing issues](https://github.com/marktext/marktext/issues) to avoid duplicates. If you find a match, use 👍 instead of opening a new issue.
+        **Before reporting:** Please search existing issues to avoid duplicates.
 
   - type: textarea
     id: description
@@ -65,10 +65,10 @@ body:
       required: true
 
   - type: input
-    id: marktext-version
+    id: mymark-version
     attributes:
-      label: MarkText Version
-      placeholder: 'e.g. 0.17.1'
+      label: MyMark Version
+      placeholder: 'e.g. 0.25.0-dev'
     validations:
       required: true
 

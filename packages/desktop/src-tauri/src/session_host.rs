@@ -21,8 +21,8 @@ use crate::application_state::*;
 use crate::cli::{parse_args, resolve_arg_path, CliArgs};
 use crate::clipboard::{self, ClipboardImageWriteOptions, ClipboardManager};
 use crate::config::{
-    self, export_extension, get_theme_background_color, is_dark_theme_id, GITHUB_REPO_URL,
-    IMAGE_EXTENSIONS, MARKDOWN_EXTENSIONS, PANDOC_EXTENSIONS, URL_REG,
+    self, export_extension, get_theme_background_color, is_dark_theme_id, IMAGE_EXTENSIONS,
+    MARKDOWN_EXTENSIONS, PANDOC_EXTENSIONS, URL_REG,
 };
 use crate::data_center::DataCenterStore;
 use crate::encoding::FileEncoding;
@@ -5624,30 +5624,6 @@ impl SessionHost {
             "tabs.switchToTenth" => {
                 emit_to_window(win, "mt::switch-tab-by-index", 9usize);
             }
-            "help.markdown-reference" => {
-                let _ = open_external("https://marktext.me/docs/markdown-syntax");
-            }
-            "help.changelog" => {
-                let _ = open_external("https://github.com/marktext/marktext/releases");
-            }
-            "help.ask-question" => {
-                let _ = open_external("https://github.com/marktext/marktext/discussions");
-            }
-            "help.report-bug" => {
-                let _ = create_and_open_github_issue(None, None);
-            }
-            "help.view-source" => {
-                let _ = open_external(GITHUB_REPO_URL);
-            }
-            "help.follow-us" => {
-                let _ = open_external("https://twitter.com/marktextapp");
-            }
-            "help.support" => {
-                let _ = open_external("https://github.com/sponsors/marktext");
-            }
-            "help.license" => {
-                let _ = open_external("https://github.com/marktext/marktext/blob/develop/LICENSE");
-            }
             "help.check-updates" => {}
             "help.about" => {
                 emit_to_window(win, "mt::about-dialog", ());
@@ -6408,39 +6384,6 @@ pub async fn search_files_in_dir(pathname: &str, src: &str) -> Vec<DirOrImageEnt
         .ok()
         .and_then(|r| r.ok())
         .unwrap_or_default()
-}
-
-pub fn create_github_issue_url(title: Option<&str>, msg: Option<&str>) -> String {
-    let base = format!("{}/issues/new", GITHUB_REPO_URL);
-    let Ok(mut url) = url::Url::parse(&base) else {
-        return format!("{}/issues", GITHUB_REPO_URL);
-    };
-    let sys_info = format!(
-        "### Environment\n- MarkText: v{}\n- OS: {} ({})\n",
-        env!("CARGO_PKG_VERSION"),
-        std::env::consts::OS,
-        std::env::consts::ARCH
-    );
-    let body = match msg.filter(|s| !s.is_empty()) {
-        Some(m) => format!("{}\n\n{}", m, sys_info),
-        None => sys_info,
-    };
-    {
-        let mut pairs = url.query_pairs_mut();
-        if let Some(t) = title.filter(|s| !s.is_empty()) {
-            pairs.append_pair("title", t);
-        }
-        pairs.append_pair("body", &body);
-    }
-    url.to_string()
-}
-
-pub fn create_and_open_github_issue(
-    title: Option<&str>,
-    msg: Option<&str>,
-) -> Result<(), String> {
-    let url = create_github_issue_url(title, msg);
-    open_external(&url)
 }
 
 pub async fn show_error_with_copy_dialog(

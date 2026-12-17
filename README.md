@@ -34,12 +34,12 @@
 
 相比原 Electron 架构，MyMark 完成了全面原生 Tauri 2 重构：
 
-| 维度 | 优化措施 |
-| --- | --- |
-| **启动速度** | Rust 启动阶段一次性注入 `__MARKTEXT_TAURI_BOOT__` 初始状态（偏好、语言译文、快捷键、窗口态），合并启动落盘；前端路由、CodeMirror、弹窗组件、64 份主题 CSS、导出字体全部懒加载，Element Plus 按需引入。实测 Windows Release 冷启动约 **0.8s**。 |
-| **安装包体积** | Rust Release 开启 Thin LTO + `strip`，关闭发布版 DevTools，精简静态资源与双语包；Windows NSIS 安装包约 **11.5 MiB**。 |
-| **文件与图片 I/O** | 二进制文件读写、剪贴板图像与 PlantUML 获取采用原生 Tauri `ipc::Response/Request` 零拷贝字节传输；移除阻塞主线程的同步 XHR；目录树采用批量快照事件；同目录多标签共享单个文件监听器。 |
-| **安全性** | `mtasset://` 自定义协议采用异步 I/O + `ETag/304` 缓存，并强制路径规范化、媒体/字体扩展名白名单与 64 MiB 体积上限，拒绝读取 `.env` 等非媒体敏感文件。 |
+| 维度               | 优化措施                                                                                                                                                                                                                                       |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **启动速度**       | Rust 启动阶段一次性注入 `__MARKTEXT_TAURI_BOOT__` 初始状态（偏好、语言译文、快捷键、窗口态），合并启动落盘；前端路由、CodeMirror、弹窗组件、64 份主题 CSS、导出字体全部懒加载，Element Plus 按需引入。实测 Windows Release 冷启动约 **0.8s**。 |
+| **安装包体积**     | Rust Release 开启 Thin LTO + `strip`，关闭发布版 DevTools，精简静态资源与双语包；Windows NSIS 安装包约 **11.5 MiB**。                                                                                                                          |
+| **文件与图片 I/O** | 二进制文件读写、剪贴板图像与 PlantUML 获取采用原生 Tauri `ipc::Response/Request` 零拷贝字节传输；移除阻塞主线程的同步 XHR；目录树采用批量快照事件；同目录多标签共享单个文件监听器。                                                            |
+| **安全性**         | `mtasset://` 自定义协议采用异步 I/O + `ETag/304` 缓存，并强制路径规范化、媒体/字体扩展名白名单与 64 MiB 体积上限，拒绝读取 `.env` 等非媒体敏感文件。                                                                                           |
 
 ## 目录结构
 
@@ -59,8 +59,7 @@
     │   ├── static/              # 偏好默认值与中/英文 locale JSON（编译期嵌入 Rust）
     │   ├── build/icons/         # 应用图标（PNG / ICO / ICNS）
     │   └── test/                # Vitest 单元测试与 Playwright WebView2 真机 E2E 测试
-    ├── muya/                    # @muyajs/core TypeScript Markdown 编辑引擎
-    └── website/                 # 文档站点（Next.js）
+    └── muya/                    # @muyajs/core TypeScript Markdown 编辑引擎
 ```
 
 ## 环境要求

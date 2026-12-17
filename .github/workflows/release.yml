@@ -1,4 +1,4 @@
-name: Release MarkText
+name: Release MyMark
 
 on:
   push:
@@ -121,7 +121,7 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: marktext-${{ matrix.name }}
+          name: mymark-${{ matrix.name }}
           retention-days: 7
           if-no-files-found: error
           path: |
@@ -190,9 +190,9 @@ jobs:
               echo ""
             fi
             echo "## ⚠️ Note for macOS users"
-            echo "Builds are unsigned (no Apple Developer ID). After dragging MarkText into Applications, clear the quarantine flag once:"
+            echo "Builds are unsigned (no Apple Developer ID). After dragging MyMark into Applications, clear the quarantine flag once:"
             echo '```'
-            echo 'xattr -d com.apple.quarantine /Applications/MarkText.app'
+            echo 'xattr -d com.apple.quarantine /Applications/MyMark.app'
             echo '```'
             echo ""
             echo "## Verifying downloads"

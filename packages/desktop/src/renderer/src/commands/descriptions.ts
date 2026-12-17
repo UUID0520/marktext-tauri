@@ -156,9 +156,6 @@ const COMMAND_KEY_MAP: Record<string, string> = {
   'tabs.switchToNinth': 'commands.tabs.switchToNinth',
   'tabs.switchToTenth': 'commands.tabs.switchToTenth',
 
-  'docs.user-guide': 'commands.docs.userGuide',
-  'docs.markdown-syntax': 'commands.docs.markdownSyntax',
-
   'spellchecker.switch-language': 'commands.spellchecker.switchLanguage'
 }
 

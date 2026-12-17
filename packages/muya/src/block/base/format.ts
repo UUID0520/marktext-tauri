@@ -1491,7 +1491,7 @@ class Format extends Content {
                 return { needRender: false, imageToken: null, referenceImageToken: token, offsetDelta: 0 };
 
             // handle delete the second marker(et:*、$) in inline syntax.(Firefox compatible)
-            // Fix: https://github.com/marktext/muya/issues/113
+            // Handle adjacent format token boundary deletion (issue #113).
             // for example: foo **strong**|
             if (token.range.end === offset) {
                 // Remove a whole trailing character — a grapheme cluster, so an
@@ -1504,7 +1504,7 @@ class Format extends Content {
 
             // When the caret is just after a token's first character, remove
             // that character and place the cursor manually (Firefox parity).
-            // Fix: https://github.com/marktext/muya/issues/113
+            // Handle adjacent format token boundary deletion (issue #113).
             const removedLength = firstGraphemeLength(token.raw);
             if (token.range.start + removedLength === offset) {
                 token.raw = token.raw.substring(removedLength);

@@ -2,7 +2,7 @@
 
 This file provides guidance to AI agents when working inside `packages/muya`.
 
-> **Location.** `packages/muya` contains the TypeScript editor engine `@muyajs/core` (upstream: <https://github.com/marktext/muya>). The desktop renderer consumes it as a workspace dependency. `packages/muya` keeps its own toolchain (ESLint/antfu, stylelint, madge, vitest), and the marktext-root ESLint ignores `packages/muya/**` — treat it as a self-contained package with its own conventions.
+> **Location.** `packages/muya` contains the TypeScript editor engine `@muyajs/core`. The desktop renderer consumes it as a workspace dependency. `packages/muya` keeps its own toolchain (ESLint/antfu, stylelint, madge, vitest), and the root ESLint ignores `packages/muya/**` — treat it as a self-contained package with its own conventions.
 
 ## Layout inside `packages/muya`
 

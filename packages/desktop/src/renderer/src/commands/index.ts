@@ -1,5 +1,5 @@
 import bus from '../bus'
-import { sendChannel, shellAPI, windowControl } from '@/platform'
+import { sendChannel, windowControl } from '@/platform'
 import { delay, isMac } from '@/util'
 import getCommandDescriptionById from './descriptions'
 import { t } from '../i18n'
@@ -640,20 +640,6 @@ const commands: CommandDescriptor[] = [
       sendChannel('mt::app-try-quit')
     }
   },
-  {
-    id: 'docs.user-guide',
-    execute: async() => {
-      void shellAPI.openExternal('https://marktext.me/docs/basics')
-    }
-  },
-  {
-    id: 'docs.markdown-syntax',
-    execute: async() => {
-      void shellAPI.openExternal('https://marktext.me/docs/markdown-syntax')
-    }
-  },
-
-
   {
     id: 'tabs.cycleForward',
     execute: async() => {

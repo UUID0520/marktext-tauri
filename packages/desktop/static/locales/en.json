@@ -92,14 +92,6 @@
     },
     "help": {
       "help": "Help",
-      "markdownReference": "Markdown Reference",
-      "changelog": "Changelog",
-      "askQuestion": "Ask Question",
-      "reportBug": "Report Bug",
-      "viewSource": "View Source",
-      "followUs": "Follow Us",
-      "support": "Support MyMark",
-      "license": "License",
       "about": "About"
     },
     "marktext": {
@@ -711,7 +703,6 @@
       "debugOptions": "Debug Options",
       "dumpKeyboardInfo": "Dump Keyboard Info",
       "failedToSave": "Failed to save keybindings",
-      "online": "Keyboard shortcut documentation",
       "saveError": "Error saving keybindings",
       "shortcutInUse": "Shortcut in use",
       "shortcutInUseMessage": "{accelerator} is already assigned to {commands}.",
@@ -758,8 +749,8 @@
     }
   },
   "about": {
-    "copyright": "Copyright © Luo Ran 2017-{year}",
-    "copyrightContributors": "Made with <3 by Github Contributors"
+    "copyright": "Copyright © {year} MyMark",
+    "copyrightContributors": "Built with Tauri & Vue 3"
   },
   "commands": {
     "mt": {
@@ -896,10 +887,6 @@
       "switchToEighth": "Switch to Eighth",
       "switchToNinth": "Switch to Ninth",
       "switchToTenth": "Switch to Tenth"
-    },
-    "docs": {
-      "userGuide": "User Guide",
-      "markdownSyntax": "Markdown Syntax"
     },
     "spellchecker": {
       "switchLanguage": "Switch Language"

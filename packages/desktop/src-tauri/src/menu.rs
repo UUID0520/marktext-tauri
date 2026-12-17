@@ -1219,29 +1219,10 @@ impl AppMenuManager {
         app: &AppHandle<Wry>,
         items: &mut HashMap<String, MenuItem<Wry>>,
     ) -> tauri::Result<Submenu<Wry>> {
-        let md_ref = new_item(app, "help.markdown-reference", &t("menu.help.markdownReference"), true, None)?;
-        let changelog = new_item(app, "help.changelog", &t("menu.help.changelog"), true, None)?;
-        let ask = new_item(app, "help.ask-question", &t("menu.help.askQuestion"), true, None)?;
-        let bug = new_item(app, "help.report-bug", &t("menu.help.reportBug"), true, None)?;
-        let source = new_item(app, "help.view-source", &t("menu.help.viewSource"), true, None)?;
-        let follow = new_item(app, "help.follow-us", &t("menu.help.followUs"), true, None)?;
-        let support = new_item(app, "help.support", &t("menu.help.support"), true, None)?;
-        let license = new_item(app, "help.license", &t("menu.help.license"), true, None)?;
         let about = new_item(app, "help.about", &t("menu.help.about"), true, None)?;
         items.insert("aboutMenuItem".into(), about.clone());
 
         SubmenuBuilder::new(app, t("menu.help.help"))
-            .item(&md_ref)
-            .item(&changelog)
-            .separator()
-            .item(&ask)
-            .item(&bug)
-            .item(&source)
-            .item(&follow)
-            .separator()
-            .item(&support)
-            .item(&license)
-            .separator()
             .item(&about)
             .build()
     }

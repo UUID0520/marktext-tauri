@@ -21,8 +21,6 @@ pub const DANGEROUS_EXECUTABLE_EXTENSIONS: &[&str] = &[
 
 pub const BLACK_LIST: &[&str] = &["$RECYCLE.BIN"];
 
-pub const GITHUB_REPO_URL: &str = "https://github.com/marktext/marktext";
-
 pub const THEME_IDS: &[&str] = &[
     "light",
     "ayu-light",

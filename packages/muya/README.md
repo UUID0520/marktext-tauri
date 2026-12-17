@@ -1,6 +1,6 @@
 <p align="center"><img src="./docs/logo.jpg" alt="muya" height="150"></p>
 
-<p align="center"><b>Muya</b> — a standalone Markdown editor for the web, extracted from <a href="https://github.com/marktext/marktext">MarkText</a>.</p>
+<p align="center"><b>Muya</b> — a standalone Markdown editor engine for the web.</p>
 
 > Status: Muya is still under active development. APIs may change between minor versions and it is not yet recommended for production use.
 
@@ -268,7 +268,7 @@ to import workspace TypeScript directly.
 
 ## Publishing
 
-`@muyajs/core` is not published from this repository; marktext consumes it in-workspace through the source `exports` map. Release management lives in the upstream muya repository: <https://github.com/marktext/muya>.
+`@muyajs/core` is consumed in-workspace through the source `exports` map.
 
 ## FAQ
 
@@ -282,7 +282,7 @@ No, the two version numbers are independent.
 
 ## Built with Muya
 
-- [MarkText](https://github.com/marktext/marktext) — next-generation Markdown editor for macOS, Windows, and Linux.
+- MyMark — desktop Markdown editor built with Tauri 2 and Muya.
 - [MindBox](https://www.mindbox.cc/) — note-taking app with first-class Markdown support.
 
 ## License

@@ -3,11 +3,6 @@
     <h4>{{ t('preferences.keybindings.title') }}</h4>
     <setting-note class="shortcut-introduction">
       {{ t('preferences.keybindings.description') }}
-      <help-link
-        class="shortcut-docs"
-        href="https://marktext.me/docs/key-bindings"
-        :label="t('preferences.keybindings.online')"
-      />
     </setting-note>
     <div
       class="shortcut-content"
@@ -107,7 +102,6 @@ import notice from '@/services/notification'
 import { settingTargetId, openSetting } from '../settingLocation'
 import { acceleratorToLabel } from '@/util/accelerator'
 import { isOsx as isMac, sendChannel } from '@/platform'
-import HelpLink from '../common/helpLink.vue'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()

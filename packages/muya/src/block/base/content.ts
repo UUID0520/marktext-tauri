@@ -337,7 +337,7 @@ function lineBreakAutoPair(
     ) {
         text = blockText + event.data;
         // Re-anchor to rebuilt text: Chromium and Firefox retain different DOM offsets after composition.
-        // See https://github.com/marktext/muya/issues/130.
+        // Preserve cursor offset on edge deletion (issue #130).
         start.offset = text.length;
         end.offset = text.length;
     }
