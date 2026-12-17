@@ -1,0 +1,23 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <title>MyMark</title>
+    <!-- https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self' ipc: http://ipc.localhost;
+                  script-src 'self' 'unsafe-inline' ipc: http://ipc.localhost;
+                  style-src 'self' 'unsafe-inline';
+                  img-src * data: blob: mtasset: http://mtasset.localhost https://asset.localhost file:;
+                  font-src 'self' data: mtasset: http://mtasset.localhost;
+                  connect-src 'self' ipc: http://ipc.localhost mtasset: http://mtasset.localhost https://asset.localhost ws: wss:;
+                  "
+    />
+  </head>
+
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

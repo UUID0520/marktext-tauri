@@ -1,0 +1,476 @@
+<template>
+  <div class="editor-container">
+    <side-bar v-if="init" />
+
+    <div class="editor-middle">
+      <title-bar
+        :project="projectTree"
+        :pathname="pathname"
+        :filename="filename"
+        :active="windowActive"
+        :word-count="wordCount"
+        :selection-word-count="selectionWordCount"
+        :platform="platform"
+        :is-saved="isSaved"
+      />
+
+      <div
+        v-if="!init"
+        class="editor-placeholder"
+      />
+      <recent v-if="!hasCurrentFile && init" />
+      <editor-with-tabs
+        v-if="hasCurrentFile && init"
+        :markdown="markdown"
+        :cursor="cursor"
+        :muya-index-cursor="muyaIndexCursor"
+        :source-code="sourceCode && !currentFile?.readOnly"
+        :show-tab-bar="showTabBar"
+        :text-direction="textDirection"
+        :platform="platform"
+      />
+      <command-palette
+        v-if="commandPaletteMounted"
+        ref="commandPaletteRef"
+      />
+      <about-dialog
+        v-if="aboutMounted"
+        ref="aboutRef"
+      />
+      <export-setting-dialog
+        v-if="exportDialogMounted"
+        ref="exportDialogRef"
+      />
+      <rename
+        v-if="renameMounted"
+        ref="renameRef"
+      />
+      <import-modal
+        v-if="importMounted"
+        ref="importRef"
+      />
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, defineAsyncComponent, watch, nextTick, onMounted, onUnmounted, ref } from 'vue'
+import { useMainStore } from '@/store'
+import { storeToRefs } from 'pinia'
+import { addStyles, addThemeStyle, addCustomStyle, type AddStylesOptions } from '@/util/theme'
+import Recent from '@/components/recent/index.vue'
+import EditorWithTabs from '@/components/editorWithTabs/index.vue'
+import TitleBar from '@/components/titleBar/index.vue'
+import SideBar from '@/components/sideBar/index.vue'
+import bus from '@/bus'
+import { DEFAULT_STYLE } from '@/config'
+import { bootInfo, hasMarkdownExtension, onEvent, sendChannel } from '@/platform'
+import { useLayoutStore } from '@/store/layout'
+import { useListenForMainStore } from '@/store/listenForMain'
+import { usePreferencesStore } from '@/store/preferences'
+import { useEditorStore } from '@/store/editor'
+import { useCommandCenterStore } from '@/store/commandCenter'
+import { useProjectStore } from '@/store/project'
+import { useNotificationStore } from '@/store/notification'
+import { startWindowSession } from '@/services/windowSession'
+
+const AboutDialog = defineAsyncComponent(() => import('@/components/about/index.vue'))
+const CommandPalette = defineAsyncComponent(() => import('@/components/commandPalette/index.vue'))
+const ExportSettingDialog = defineAsyncComponent(
+  () => import('@/components/exportSettings/index.vue')
+)
+const Rename = defineAsyncComponent(() => import('@/components/rename/index.vue'))
+const ImportModal = defineAsyncComponent(() => import('@/components/import/index.vue'))
+
+const PANDOC_IMPORT_EXT_RE =
+  /\.(?:html?|docx|odt|latex|tex|ltx|rst|rest|org|wiki|dokuwiki|textile|opml|epub)$/i
+const IMAGE_EXT_RE = /\.(?:jpe?g|png|gif|svg|webp|bmp|ico|avif)$/i
+
+const mainStore = useMainStore()
+const editorStore = useEditorStore()
+const preferencesStore = usePreferencesStore()
+const layoutStore = useLayoutStore()
+const projectStore = useProjectStore()
+const listenForMainStore = useListenForMainStore()
+const commandCenterStore = useCommandCenterStore()
+const notificationStore = useNotificationStore()
+
+const commandPaletteMounted = ref(false)
+const commandPaletteRef = ref<{ handleShow?: (command?: unknown) => void } | null>(null)
+let commandPaletteReady = false
+let pendingCommandPalette: { active: boolean; payload: unknown } = { active: false, payload: undefined }
+
+const aboutMounted = ref(false)
+const aboutRef = ref<{ showDialog?: () => void } | null>(null)
+let aboutReady = false
+let pendingAbout = false
+
+const exportDialogMounted = ref(false)
+const exportDialogRef = ref<{ showDialog?: (type?: unknown) => void } | null>(null)
+let exportDialogReady = false
+let pendingExport: { active: boolean; type: unknown } = { active: false, type: undefined }
+
+const renameMounted = ref(false)
+const renameRef = ref<{ handleRename?: () => void } | null>(null)
+let renameReady = false
+let pendingRename = false
+
+const importMounted = ref(false)
+const importRef = ref<{ showDialog?: (value: unknown) => void } | null>(null)
+let importReady = false
+let pendingImportOpen = false
+
+watch(
+  commandPaletteRef,
+  (inst) => {
+    if (!inst || typeof inst.handleShow !== 'function') return
+    commandPaletteReady = true
+    if (pendingCommandPalette.active) {
+      const payload = pendingCommandPalette.payload
+      pendingCommandPalette = { active: false, payload: undefined }
+      inst.handleShow(payload)
+    }
+  },
+  { flush: 'sync' }
+)
+
+watch(
+  aboutRef,
+  (inst) => {
+    if (!inst || typeof inst.showDialog !== 'function') return
+    aboutReady = true
+    if (pendingAbout) {
+      pendingAbout = false
+      inst.showDialog()
+    }
+  },
+  { flush: 'sync' }
+)
+
+watch(
+  exportDialogRef,
+  (inst) => {
+    if (!inst || typeof inst.showDialog !== 'function') return
+    exportDialogReady = true
+    if (pendingExport.active) {
+      const type = pendingExport.type
+      pendingExport = { active: false, type: undefined }
+      inst.showDialog(type)
+    }
+  },
+  { flush: 'sync' }
+)
+
+watch(
+  renameRef,
+  (inst) => {
+    if (!inst || typeof inst.handleRename !== 'function') return
+    renameReady = true
+    if (pendingRename) {
+      pendingRename = false
+      inst.handleRename()
+    }
+  },
+  { flush: 'sync' }
+)
+
+watch(
+  importRef,
+  (inst) => {
+    if (!inst || typeof inst.showDialog !== 'function') return
+    importReady = true
+    if (pendingImportOpen) {
+      pendingImportOpen = false
+      inst.showDialog(true)
+    }
+  },
+  { flush: 'sync' }
+)
+
+const onLazyCommandPalette = (payload?: unknown): void => {
+  if (commandPaletteReady) return
+  pendingCommandPalette = { active: true, payload }
+  commandPaletteMounted.value = true
+}
+
+const onLazyAboutDialog = (): void => {
+  if (aboutReady) return
+  pendingAbout = true
+  aboutMounted.value = true
+}
+
+const onLazyExportDialog = (type?: unknown): void => {
+  if (exportDialogReady) return
+  pendingExport = { active: true, type }
+  exportDialogMounted.value = true
+}
+
+const onLazyRenameDialog = (): void => {
+  if (renameReady) return
+  pendingRename = true
+  renameMounted.value = true
+}
+
+const onLazyImportDialog = (value: unknown): void => {
+  if (importReady) return
+  const open = Boolean(value)
+  pendingImportOpen = open
+  if (open) {
+    importMounted.value = true
+  }
+}
+
+const { windowActive, platform, init } = storeToRefs(mainStore)
+const { showTabBar } = storeToRefs(layoutStore)
+const { sourceCode, theme, customCss, textDirection, zoom } = storeToRefs(preferencesStore)
+const { projectTree } = storeToRefs(projectStore)
+const { currentFile, selectionWordCount } = storeToRefs(editorStore)
+
+watch(
+  () => [currentFile.value?.id, currentFile.value?.readOnly],
+  () => {
+    sendChannel('mt::update-document-mode', !!currentFile.value?.readOnly, !!currentFile.value)
+  },
+  { immediate: true }
+)
+
+const pathname = computed(() => currentFile.value?.pathname)
+const filename = computed(() => currentFile.value?.filename)
+const isSaved = computed(() => currentFile.value?.isSaved)
+// `markdown` is read by `<editor-with-tabs>` whose prop is `required: true`.
+// In template space we render that subtree only when `hasCurrentFile` is set,
+// but vue-tsc can't see through the v-if guard — coalesce to '' so the prop
+// type is `string`. The `<editor-with-tabs>` mount is still gated.
+const markdown = computed<string>(() => currentFile.value?.markdown ?? '')
+const cursor = computed(() => currentFile.value?.cursor)
+const wordCount = computed(() => currentFile.value?.wordCount)
+// `muyaIndexCursor` is loosely typed as `unknown` on the editor store; the
+// downstream prop expects `Object | undefined`. Cast at the boundary.
+const muyaIndexCursor = computed<Record<string, unknown> | undefined>(
+  () => currentFile.value?.muyaIndexCursor as Record<string, unknown> | undefined
+)
+
+const hasCurrentFile = computed<boolean>(() => {
+  return currentFile.value?.markdown !== undefined
+})
+
+watch(theme, (value, oldValue) => {
+  if (value !== oldValue) {
+    addThemeStyle(value)
+  }
+})
+
+watch(customCss, (value, oldValue) => {
+  if (value !== oldValue) {
+    addCustomStyle({
+      customCss: value
+    })
+  }
+})
+
+watch(zoom, (zoomValue) => {
+  bus.emit('mt::window-zoom', zoomValue)
+})
+
+const extractDraggedPaths = (payload: unknown): string[] => {
+  const raw = Array.isArray(payload)
+    ? payload
+    : payload && typeof payload === 'object' && Array.isArray((payload as { paths?: unknown }).paths)
+      ? (payload as { paths: unknown[] }).paths
+      : []
+  return raw.filter((p): p is string => typeof p === 'string' && p.length > 0)
+}
+
+const isImportableDrag = (paths: string[]): boolean => {
+  if (paths.length === 0) return false
+  if (paths.every((p) => IMAGE_EXT_RE.test(p))) return false
+  return paths.some((p) => hasMarkdownExtension(p) || PANDOC_IMPORT_EXT_RE.test(p))
+}
+
+const handleWindowDragOver = (e: DragEvent): void => {
+  if (
+    editorStore.currentFile?.readOnly &&
+    e.target instanceof Element &&
+    e.target.closest('.mu-editor')
+  ) {
+    e.preventDefault()
+    e.stopPropagation()
+    return
+  }
+  if (!e.dataTransfer || !e.dataTransfer.types.length) return
+
+  if (e.dataTransfer.types.indexOf('Files') >= 0) {
+    e.preventDefault()
+    e.dataTransfer.dropEffect = 'copy'
+  } else if (e.dataTransfer.types.indexOf('text/uri-list') >= 0) {
+    // Web-link / web-image drags from a browser are handled by Muya's own drop handler.
+  } else {
+    e.stopPropagation()
+    e.dataTransfer.dropEffect = 'none'
+  }
+}
+
+let stopSidebarContextMenu: (() => void) | undefined
+let stopWindowSession: (() => void) | undefined
+let stopEditListener: (() => void) | undefined
+let stopUserPreferenceListener: (() => void) | undefined
+let stopDragEnter: (() => void) | undefined
+let stopDragLeave: (() => void) | undefined
+let stopDragDrop: (() => void) | undefined
+
+onUnmounted(() => {
+  bus.off('show-command-palette', onLazyCommandPalette)
+  bus.off('aboutDialog', onLazyAboutDialog)
+  bus.off('showExportDialog', onLazyExportDialog)
+  bus.off('rename', onLazyRenameDialog)
+  bus.off('importDialog', onLazyImportDialog)
+  window.removeEventListener('dragover', handleWindowDragOver, false)
+  stopDragEnter?.()
+  stopDragLeave?.()
+  stopDragDrop?.()
+  stopUserPreferenceListener?.()
+  stopSidebarContextMenu?.()
+  stopWindowSession?.()
+  stopEditListener?.()
+})
+
+onMounted(async () => {
+  bus.on('show-command-palette', onLazyCommandPalette)
+  bus.on('aboutDialog', onLazyAboutDialog)
+  bus.on('showExportDialog', onLazyExportDialog)
+  bus.on('rename', onLazyRenameDialog)
+  bus.on('importDialog', onLazyImportDialog)
+
+  const bootPreferences = (bootInfo as { preferences?: Record<string, unknown> }).preferences
+  const bootUserData = (bootInfo as { userData?: Record<string, unknown> }).userData
+  if (bootPreferences) {
+    preferencesStore.SET_USER_PREFERENCE(bootPreferences)
+  } else if (window.marktext?.initialState) {
+    preferencesStore.SET_USER_PREFERENCE(window.marktext.initialState)
+  }
+  if (bootUserData) {
+    preferencesStore.SET_USER_PREFERENCE(bootUserData)
+  }
+
+  mainStore.LISTEN_WIN_STATUS()
+  // Refresh command descriptions and keybindings in parallel with window session startup.
+  void commandCenterStore.LISTEN_COMMAND_CENTER_BUS()
+  layoutStore.LISTEN_FOR_LAYOUT()
+  stopEditListener = listenForMainStore.LISTEN_FOR_EDIT()
+  preferencesStore.LISTEN_FOR_VIEW()
+  listenForMainStore.LISTEN_FOR_SHOW_DIALOG()
+  listenForMainStore.LISTEN_FOR_PANDOC_EXPORT()
+  listenForMainStore.LISTEN_FOR_PARAGRAPH_INLINE_STYLE()
+  projectStore.LISTEN_FOR_UPDATE_PROJECT()
+  projectStore.LISTEN_FOR_LOAD_PROJECT()
+  stopSidebarContextMenu = projectStore.LISTEN_FOR_SIDEBAR_CONTEXT_MENU()
+  if (bootPreferences) {
+    if (!bootUserData) {
+      sendChannel('mt::ask-for-user-data')
+    }
+    stopUserPreferenceListener = onEvent('mt::user-preference', (_e, preferences) => {
+      if (preferences && typeof preferences === 'object') {
+        preferencesStore.SET_USER_PREFERENCE(preferences as Record<string, unknown>)
+      }
+    })
+  } else {
+    preferencesStore.ASK_FOR_USER_PREFERENCE()
+  }
+  preferencesStore.LISTEN_TOGGLE_VIEW()
+  editorStore.LISTEN_SCREEN_SHOT()
+  editorStore.LISTEN_FOR_READING_MODE()
+  editorStore.LISTEN_FOR_SAVE_AS()
+  editorStore.LISTEN_FOR_MOVE_TO()
+  editorStore.LISTEN_FOR_SAVE()
+  editorStore.REGISTER_EDITOR_COMMANDS()
+  editorStore.LISTEN_FOR_RENAME()
+  editorStore.LISTEN_FOR_SET_LINE_ENDING()
+  editorStore.LISTEN_FOR_SET_ENCODING()
+  editorStore.LISTEN_FOR_SET_FINAL_NEWLINE()
+  editorStore.LISTEN_FOR_NEW_TAB()
+  editorStore.LISTEN_FOR_CLOSE_TAB()
+  editorStore.LISTEN_FOR_TAB_CYCLE()
+  editorStore.LISTEN_FOR_SWITCH_TABS()
+  editorStore.LISTEN_FOR_PRINT_SERVICE_CLEARUP()
+  editorStore.LISTEN_FOR_EXPORT_SUCCESS()
+  editorStore.LISTEN_FOR_FILE_CHANGE()
+  editorStore.LISTEN_WINDOW_ZOOM()
+  editorStore.LISTEN_FOR_RELOAD_IMAGES()
+  editorStore.LISTEN_FOR_CONTEXT_MENU()
+
+  notificationStore.listenForNotification()
+
+  stopWindowSession = await startWindowSession()
+
+  window.addEventListener('dragover', handleWindowDragOver, false)
+  stopDragEnter = onEvent('mt::tauri-file-drag-enter', (_event: unknown, payload?: unknown) => {
+    const paths = extractDraggedPaths(payload)
+    if (isImportableDrag(paths)) {
+      bus.emit('importDialog', true)
+    }
+  })
+  stopDragLeave = onEvent('mt::tauri-file-drag-leave', () => {
+    bus.emit('importDialog', false)
+  })
+  stopDragDrop = onEvent('mt::tauri-file-drop', () => {
+    bus.emit('importDialog', false)
+  })
+
+  nextTick(() => {
+    // `initialState` from bootstrap carries nullable URL params (string|null);
+    // `addStyles` requires non-null `theme` / `codeFontFamily` strings.
+    // Coalesce against boot preferences and DEFAULT_STYLE for every nullable field.
+    const init = window.marktext?.initialState
+    const style: AddStylesOptions = {
+      theme: (bootPreferences?.theme as string | undefined) ?? init?.theme ?? DEFAULT_STYLE.theme,
+      codeFontFamily:
+        (bootPreferences?.codeFontFamily as string | undefined) ??
+        init?.codeFontFamily ??
+        DEFAULT_STYLE.codeFontFamily,
+      codeFontSize:
+        (bootPreferences?.codeFontSize as string | number | undefined) ??
+        init?.codeFontSize ??
+        DEFAULT_STYLE.codeFontSize,
+      hideScrollbar:
+        (bootPreferences?.hideScrollbar as boolean | undefined) ??
+        init?.hideScrollbar ??
+        DEFAULT_STYLE.hideScrollbar
+    }
+    addStyles(style)
+  })
+})
+</script>
+
+<style scoped>
+.editor-placeholder,
+.editor-container {
+  display: flex;
+  flex-direction: row;
+  position: absolute;
+  width: 100vw;
+  height: 100vh;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+.editor-container .hide {
+  z-index: -1;
+  opacity: 0;
+  position: absolute;
+  left: -10000px;
+}
+.editor-placeholder {
+  background: var(--editorBgColor);
+}
+.editor-middle {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 100vh;
+  position: relative;
+  & > .editor {
+    flex: 1;
+  }
+}
+</style>

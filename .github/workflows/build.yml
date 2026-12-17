@@ -1,0 +1,170 @@
+name: PR Build
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    # Skip installer builds for Muya-only PRs; dedicated workflows check the engine.
+    paths-ignore:
+      - 'packages/muya/**'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  run-on-pr-head:
+    permissions:
+      pull-requests: read
+      actions: read
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        include:
+          - name: linux-x64
+            os: ubuntu-latest
+            platform: linux
+            arch: x64
+            rust_target: x86_64-unknown-linux-gnu
+          - name: linux-arm64
+            os: ubuntu-24.04-arm
+            platform: linux
+            arch: arm64
+            rust_target: aarch64-unknown-linux-gnu
+          - name: windows-x64
+            os: windows-latest
+            platform: windows
+            arch: x64
+            rust_target: x86_64-pc-windows-msvc
+          - name: windows-arm64
+            os: windows-11-arm
+            platform: windows
+            arch: arm64
+            rust_target: aarch64-pc-windows-msvc
+          - name: macos-x64
+            os: macos-15-intel
+            platform: macos
+            arch: x64
+            rust_target: x86_64-apple-darwin
+          - name: macos-arm64
+            os: macos-15
+            platform: macos
+            arch: arm64
+            rust_target: aarch64-apple-darwin
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Install Linux Build Dependencies
+        if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev build-essential curl wget file \
+            libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+
+      - uses: ./.github/actions/setup
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust_target }}
+
+      - name: Cache Cargo artifacts
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: 'packages/desktop/src-tauri -> target'
+
+      - name: Run postinstall
+        run: pnpm tsx scripts/postinstall.ts
+
+      - name: build-linux
+        if: matrix.platform == 'linux'
+        run: pnpm run build:linux
+
+      - name: build-mac
+        if: matrix.platform == 'macos'
+        run: pnpm run build:mac:${{ matrix.arch }}
+
+      - name: build-win
+        if: matrix.platform == 'windows'
+        run: pnpm run build:win:${{ matrix.arch }}
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: marktext-${{ matrix.name }}
+          retention-days: 30
+          path: |
+            packages/desktop/src-tauri/target/**/release/bundle/nsis/*.exe
+            packages/desktop/src-tauri/target/**/release/bundle/msi/*.msi
+            packages/desktop/src-tauri/target/**/release/bundle/dmg/*.dmg
+            packages/desktop/src-tauri/target/**/release/bundle/macos/*.app.tar.gz
+            packages/desktop/src-tauri/target/**/release/bundle/appimage/*.AppImage
+            packages/desktop/src-tauri/target/**/release/bundle/deb/*.deb
+            packages/desktop/src-tauri/target/**/release/bundle/rpm/*.rpm
+          if-no-files-found: error
+
+  comment-on-pr:
+    name: Comment artifact links on PR
+    needs: run-on-pr-head
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+      actions: read
+    steps:
+      - name: Build comment body from artifacts
+        id: build
+        uses: actions/github-script@v9
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const run_id = context.runId;
+            const pr_number = context.payload.pull_request.number;
+            const { data } = await github.rest.actions.listWorkflowRunArtifacts({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              run_id,
+              per_page: 100
+            });
+
+            if (!data.artifacts.length) {
+              core.setOutput('body', 'No artifacts were uploaded.');
+            } else {
+              const rows = data.artifacts.map(a => {
+                const artifactPage = `https://github.com/${context.repo.owner}/${context.repo.repo}/actions/runs/${run_id}/artifacts/${a.id}`;
+                const sizeMB = (a.size_in_bytes / 1024 / 1024).toFixed(1);
+                return `| ${a.name} | ${sizeMB} MB | [Download](${artifactPage}) |`;
+              }).join('\n');
+
+              const body = [
+                `Build artifacts for PR #${pr_number}:`,
+                '',
+                `Run: https://github.com/${context.repo.owner}/${context.repo.repo}/actions/runs/${run_id}`,
+                '',
+                '| Artifact | Size | Link |',
+                '|---|---:|---|',
+                rows
+              ].join('\n');
+
+              core.setOutput('body', body);
+            }
+
+      - name: Find existing artifact comment
+        id: find-comment
+        uses: peter-evans/find-comment@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          issue-number: ${{ github.event.pull_request.number }}
+          body-includes: 'Build artifacts for PR'
+
+      - name: Post or update PR comment
+        uses: peter-evans/create-or-update-comment@v5
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          issue-number: ${{ github.event.pull_request.number }}
+          comment-id: ${{ steps.find-comment.outputs.comment-id }}
+          body: ${{ steps.build.outputs.body }}
+          edit-mode: replace

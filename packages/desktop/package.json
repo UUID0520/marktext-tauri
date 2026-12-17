@@ -1,0 +1,99 @@
+{
+  "name": "mymark",
+  "version": "0.25.0-dev",
+  "description": "MyMark",
+  "type": "module",
+  "author": {
+    "name": "Jocs",
+    "email": "ransixi@gmail.com",
+    "url": "https://github.com/Jocs"
+  },
+  "maintainer": [
+    {
+      "name": "Jocs",
+      "email": "ransixi@gmail.com",
+      "url": "https://github.com/Jocs"
+    },
+    {
+      "name": "Felix Häusler",
+      "email": "hfelix@protonmail.ch",
+      "url": "https://github.com/fxha"
+    },
+    {
+      "name": "Tkaixiang",
+      "email": "tkaixiang@gmail.com",
+      "url": "https://github.com/Tkaixiang"
+    }
+  ],
+  "homepage": "https://github.com/marktext/marktext",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/marktext/marktext.git"
+  },
+  "scripts": {
+    "minify-locales": "tsx ../../scripts/minify-locales.ts",
+    "dev:frontend": "vite --port 5173 --strictPort",
+    "build:frontend": "vite build",
+    "start": "tauri dev",
+    "dev": "tauri dev",
+    "build": "tsx ../../scripts/minify-locales.ts && vite build",
+    "build:unpack": "tsx ../../scripts/minify-locales.ts && tauri build --no-bundle",
+    "build:win": "tsx ../../scripts/minify-locales.ts && tauri build --target x86_64-pc-windows-msvc",
+    "build:win:x64": "tsx ../../scripts/minify-locales.ts && tauri build --target x86_64-pc-windows-msvc",
+    "build:win:arm64": "tsx ../../scripts/minify-locales.ts && tauri build --target aarch64-pc-windows-msvc",
+    "build:mac": "tsx ../../scripts/minify-locales.ts && tauri build",
+    "build:mac:x64": "tsx ../../scripts/minify-locales.ts && tauri build --target x86_64-apple-darwin",
+    "build:mac:arm64": "tsx ../../scripts/minify-locales.ts && tauri build --target aarch64-apple-darwin",
+    "build:linux": "tsx ../../scripts/minify-locales.ts && tauri build",
+    "tauri": "tauri",
+    "test": "vitest run",
+    "test:unit": "vitest run test/unit",
+    "test:e2e": "playwright test test/e2e",
+    "typecheck": "pnpm --filter @muyajs/core build:types && vue-tsc --noEmit -p tsconfig.json",
+    "typecheck:watch": "pnpm --filter @muyajs/core build:types && vue-tsc --noEmit -p tsconfig.json --watch"
+  },
+  "dependencies": {
+    "@element-plus/icons-vue": "^2.3.2",
+    "@intlify/core-base": "^11.4.16",
+    "@jsr/std__path": "^1.1.6",
+    "@marktext/file-icons": "^1.1.0",
+    "@muyajs/core": "workspace:*",
+    "@tauri-apps/api": "^2.9.0",
+    "codemirror": "^5.65.21",
+    "deep-equal": "^2.2.3",
+    "dom-autoscroller": "^2.3.4",
+    "dompurify": "^3.4.17",
+    "dragula": "^3.7.3",
+    "element-plus": "^2.14.7",
+    "fuzzaldrin": "^2.1.0",
+    "iso-639-1": "^3.1.6",
+    "lodash": "^4.18.1",
+    "minimatch": "^10.2.6",
+    "mitt": "^3.0.1",
+    "pathe": "^2.0.3",
+    "pinia": "^4.1.0",
+    "vue-i18n": "^11.4.16",
+    "vue-router": "^5.4.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.64.1",
+    "@tauri-apps/cli": "^2.9.0",
+    "@types/codemirror": "^5.60.18",
+    "@types/deep-equal": "^1.0.4",
+    "@types/dragula": "^3.7.5",
+    "@types/fuzzaldrin": "^2.1.7",
+    "@types/lodash": "^4.17.27",
+    "@types/node": "^26.6.5",
+    "@vitejs/plugin-vue": "^6.0.10",
+    "@vscode/ripgrep": "^1.18.0",
+    "jsdom": "^30.1.3",
+    "postcss-preset-env": "^11.6.1",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3",
+    "vite": "^8.3.5",
+    "vite-svg-loader": "^5.1.3",
+    "vitest": "^5.0.5",
+    "vue": "^3.5.44",
+    "vue-tsc": "3.3.11"
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "name": "mymark-monorepo",
+  "version": "0.25.0-dev",
+  "description": "MyMark monorepo root",
+  "private": true,
+  "homepage": "https://github.com/marktext/marktext",
+  "packageManager": "pnpm@10.33.4",
+  "engines": {
+    "node": ">=22.12.0",
+    "pnpm": ">=10"
+  },
+  "scripts": {
+    "postinstall": "tsx scripts/postinstall.ts",
+    "format": "prettier --write .",
+    "lint": "eslint --cache .",
+    "minify-locales": "tsx scripts/minify-locales.ts",
+    "start": "pnpm --filter mymark start",
+    "dev": "pnpm --filter mymark dev",
+    "build": "pnpm --filter mymark build",
+    "build:unpack": "pnpm --filter mymark build:unpack",
+    "build:win": "pnpm --filter mymark build:win",
+    "build:win:x64": "pnpm --filter mymark build:win:x64",
+    "build:win:arm64": "pnpm --filter mymark build:win:arm64",
+    "build:mac": "pnpm --filter mymark build:mac",
+    "build:mac:x64": "pnpm --filter mymark build:mac:x64",
+    "build:mac:arm64": "pnpm --filter mymark build:mac:arm64",
+    "build:linux": "pnpm --filter mymark build:linux",
+    "test": "pnpm --filter mymark test",
+    "test:unit": "pnpm --filter mymark test:unit",
+    "test:e2e": "pnpm --filter mymark test:e2e",
+    "typecheck": "pnpm --filter mymark typecheck",
+    "typecheck:watch": "pnpm --filter mymark typecheck:watch",
+    "check": "pnpm lint && pnpm typecheck",
+    "gen-third-party": "tsx scripts/generateThirdPartyLicense.ts",
+    "validate-licenses": "tsx scripts/validateLicenses.ts",
+    "prepare": "husky"
+  },
+  "lint-staged": {
+    "packages/desktop/src/**/*.{ts,vue}": [
+      "eslint --fix"
+    ],
+    "packages/desktop/test/**/*.ts": [
+      "eslint --fix"
+    ],
+    "*.{json,md,yaml}": [
+      "prettier --write"
+    ]
+  },
+  "devDependencies": {
+    "@babel/eslint-parser": "^8.0.7",
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.13.0",
+    "eslint-plugin-html": "^8.2.1",
+    "eslint-plugin-jsonc": "^3.4.2",
+    "eslint-plugin-vue": "^10.12.0",
+    "husky": "^9.1.7",
+    "license-checker": "^25.0.1",
+    "lint-staged": "^17.6.0",
+    "neostandard": "^0.14.1",
+    "prettier": "^3.9.10",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.72.1",
+    "vue-eslint-parser": "^10.4.1"
+  }
+}

@@ -1,0 +1,24 @@
+node_modules
+packages/*/node_modules
+**/out/
+**/dist/
+packages/desktop/src-tauri/target/
+packages/desktop/src-tauri/gen/
+.DS_Store
+.eslintcache
+*.log*
+.trae/
+.cursor/
+doc/
+# Ignore temp artifacts
+temp/
+logs/
+test-results/
+playwright-report/
+.playwright-mcp/
+*.min.json
+.claude/settings.local.json
+.claude/
+.codex/
+.agents/
+.agent/
